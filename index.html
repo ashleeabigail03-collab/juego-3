@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Atrapa al Autor Realista — Juego</title>
+  <style>
+    :root{
+      --paper:#f6efe6;
+      --ink:#332c28;
+      --accent:#a67c52;
+      --accent-dark:#7b5539;
+      --muted:#827066;
+      --good:#2e7d32;
+      --bad:#b00020;
+      --card:#fffaf6;
+      --shadow: 0 10px 25px rgba(0,0,0,.12);
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: "Georgia", "Trebuchet MS", Arial, serif;
+      background: linear-gradient(180deg,var(--paper),#efe3d6 80%);
+      color:var(--ink);
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      padding:18px;
+    }
+
+    header{
+      display:flex; gap:12px; align-items:center; justify-content:space-between;
+      background:linear-gradient(90deg,var(--accent),var(--accent-dark));
+      color:#fff; padding:16px; border-radius:12px; box-shadow:var(--shadow);
+    }
+    header h1{ margin:0; font-size:20px; letter-spacing:.4px; }
+    header .small{ font-size:13px; opacity:.95; }
+
+    .wrap{
+      max-width:1100px; margin:20px auto 40px; display:grid;
+      grid-template-columns: 1fr 360px; gap:18px;
+    }
+    @media (max-width:980px){ .wrap{ grid-template-columns:1fr; } }
+
+    .card{
+      background:var(--card);
+      border:1px solid #ead7c6;
+      border-radius:14px;
+      padding:16px;
+      box-shadow: var(--shadow);
+    }
+
+    /* Start / Context */
+    #start .title{ font-size:22px; margin:0 0 8px;}
+    #context { text-align:justify; color:var(--muted); line-height:1.5; margin-bottom:12px; }
+
+    .controls{ display:flex; gap:10px; align-items:center; margin-top:12px; flex-wrap:wrap; }
+    input[type="text"]{
+      padding:10px 12px; border-radius:10px; border:1px solid #dcc7b3; outline:none;
+      min-width:190px; background:#fffdf8;
+    }
+
+    .btn{
+      background:var(--accent);
+      color:#fff; border:none; padding:10px 14px; border-radius:10px;
+      cursor:pointer; font-weight:700;
+    }
+    .btn.ghost{ background:transparent; color:var(--accent-dark); border:1px solid #e6d2bf; }
+    .btn.warn{ background:var(--bad); }
+
+    /* Game area */
+    .hud{ display:flex; justify-content:space-between; gap:12px; align-items:center; margin-bottom:10px; flex-wrap:wrap;}
+    .pill{ background:#fff6f0; border:1px solid #eed9c7; padding:8px 12px; border-radius:999px; font-weight:700; }
+    .lives{ display:flex; gap:8px; align-items:center; }
+
+    .arena{
+      position:relative; height:440px; border-radius:12px; overflow:hidden;
+      border:1px solid #e9d9cc;
+      background:
+        radial-gradient(1000px 200px at 50% 100%, rgba(255,255,255,.4) 0%, transparent 40%),
+        linear-gradient(180deg,#fff9f4,#fbf2e9);
+    }
+
+    /* targets */
+    .target{
+      position:absolute;
+      padding:8px 12px; border-radius:12px;
+      background:linear-gradient(180deg,#f7efe6,#f0e1d2);
+      border:1px solid #e2cdbb;
+      font-weight:800; cursor:pointer; box-shadow:0 8px 18px rgba(0,0,0,.08);
+      transition: transform .25s linear, background .12s;
+      white-space:nowrap; user-select:none;
+    }
+    .target.good{ background:linear-gradient(180deg,#eaf7ea,#d8f1d8); border-color:#c7eac7 }
+    .target.bad{ background:linear-gradient(180deg,#fff7f7,#ffecec); border-color:#f0c7c7 }
+
+    .questionBox{
+      background:#fffdf8; border:1px dashed #edd8c6; padding:12px; border-radius:10px; font-weight:800;
+      text-align:center; margin-bottom:12px;
+    }
+
+    /* leaderboard */
+    .sideTitle{ display:flex; justify-content:space-between; align-items:center; gap:8px; }
+    table{ width:100%; border-collapse:collapse; margin-top:10px; font-size:14px; }
+    th, td{ text-align:left; padding:8px; border-bottom:1px solid #efe0d3; }
+    .tag{ background:#fff6f0; border:1px solid #edd8c6; padding:4px 8px; border-radius:999px; font-weight:700; }
+
+    /* modal */
+    .overlay{ position:fixed; inset:0; display:none; align-items:center; justify-content:center; background:rgba(10,8,6,.45); z-index:40; padding:16px; }
+    .overlay.show{ display:flex; }
+    .modal{ background:var(--card); padding:18px; border-radius:14px; width:min(760px,98vw); box-shadow:var(--shadow); }
+    .modal h2{ margin:4px 0 8px; }
+    .modal .grid{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+    @media (max-width:600px){ .modal .grid{ grid-template-columns:1fr; } }
+
+    footer{ text-align:center; color:var(--muted); margin-top:18px; font-size:13px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Atrapa al Autor Realista</h1>
+    <div class="small">Juego 3 · Rápido, divertido y educativo — hecho con amor por nuestro grupo</div>
+  </header>
+
+  <div class="wrap">
+    <!-- Main -->
+    <section class="card" id="start">
+      <div class="title">Contexto y reglas (lee antes de empezar)</div>
+      <div id="context">
+        <p>
+          El <strong>Realismo</strong> fue un movimiento literario que se consolidó en Europa durante el siglo XIX.
+          Nació como respuesta al Romanticismo y buscó representar la vida tal y como era: personajes cotidianos,
+          detalles sociales, situaciones verosímiles y una postura crítica frente a las injusticias y costumbres
+          sociales de la época. A partir del realismo surgió el <em>naturalismo</em>, que enfatizó la influencia del
+          entorno y la herencia en la conducta humana y tendió a un enfoque más "científico" y descriptivo.
+        </p>
+        <p>
+          En la práctica, los autores realistas cultivaron un lenguaje claro y directo, un narrador frecuentemente
+          omnisciente y un interés por describir ambientes, profesiones y relaciones sociales. Ejemplos de obras y
+          autores representativos incluyen novelas españolas como las de Benito Pérez Galdós y Clarín, novelas
+          francesas de Balzac, Flaubert y Zola, grandes rusos como Tolstói y Dostoyevski, y los ingleses como Dickens.
+        </p>
+        <p>
+          <strong>Sobre el juego:</strong> vas a ver una pregunta (por ejemplo, el nombre de una obra). En la arena
+          aparecerán varios nombres de autores moviéndose. Haz clic en el autor correcto antes de que avance la ronda.
+          Tienes 3 vidas. Cada acierto suma puntos; cada error resta una vida. Al finalizar, tu puntaje se registra
+          en la clasificación que se muestra a la derecha —así todos pueden ver quién ganó.
+        </p>
+        <p style="margin-top:10px; font-size:13px; color:var(--muted)">
+          Consejo: lee la pregunta con calma, busca el autor correcto y haz clic — los nombres se mueven suavemente.
+          El juego tiene 20 rondas con preguntas distintas que refuerzan conceptos y obras del realismo.
+        </p>
+      </div>
+
+      <div class="controls">
+        <input id="playerName" type="text" placeholder="Tu nombre para la tabla (ej: Abi)" />
+        <button id="btnStart" class="btn">Empezar juego</button>
+        <button id="btnHow" class="btn ghost">Cómo jugar</button>
+      </div>
+    </section>
+
+    <!-- Sidebar: leaderboard -->
+    <aside class="card">
+      <div class="sideTitle">
+        <h3 style="margin:0">🏆 Clasificación</h3>
+        <div class="small">Se guarda en este navegador</div>
+      </div>
+
+      <table id="leaderboardTable">
+        <thead><tr><th>#</th><th>Nombre</th><th>Puntos</th><th>Tiempo</th></tr></thead>
+        <tbody></tbody>
+      </table>
+
+      <div style="display:flex; justify-content:space-between; margin-top:12px; align-items:center">
+        <div style="font-size:13px; color:var(--muted)">Máx. 50 entradas</div>
+        <div>
+          <button id="btnClear" class="btn ghost">Borrar tabla</button>
+        </div>
+      </div>
+
+      <hr style="margin:12px 0; border:none; border-top:1px dashed #ead7c6" />
+      <div style="font-size:13px; color:var(--muted)">
+        Reglas rápidas:
+        <ul style="margin:8px 0 0 18px; padding:0; line-height:1.5">
+          <li>20 rondas por partida.</li>
+          <li>3 vidas. Cada fallo resta una.</li>
+          <li>Cada acierto: +10 puntos.</li>
+          <li>Se ordena por puntos (y tiempo para empates).</li>
+        </ul>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Game area (hidden until start) -->
+  <div class="wrap" style="margin-top:8px;">
+    <section class="card" id="gameArea" style="display:none;">
+      <div class="hud">
+        <div>
+          <span class="pill" id="playerTag">Jugador: —</span>
+          <span class="pill">Puntos: <span id="score">0</span></span>
+          <span class="pill">Ronda: <span id="round">0</span>/<span id="totalRounds">20</span></span>
+        </div>
+        <div class="lives" id="livesWrap"></div>
+      </div>
+
+      <div class="questionBox" id="questionBox">Pregunta</div>
+      <div class="arena" id="arena"></div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:12px; gap:10px; flex-wrap:wrap">
+        <div style="color:var(--muted); font-size:13px">Pulsaciones rápidas: haz clic en el autor correcto.</div>
+        <div>
+          <button id="btnQuit" class="btn ghost">Salir</button>
+          <button id="btnPause" class="btn ghost">Pausar</button>
+        </div>
+      </div>
+    </section>
+
+    <aside class="card" style="display:none;" id="sideStats">
+      <h3 style="margin-top:0">Tu progreso</h3>
+      <div style="margin-top:8px; font-size:14px; color:var(--muted)">
+        <div>Puntos actuales: <b id="statScore">0</b></div>
+        <div>Vidas restantes: <b id="statLives">3</b></div>
+        <div>Rondas completadas: <b id="statRounds">0</b></div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Modal final -->
+  <div id="overlay" class="overlay">
+    <div class="modal">
+      <h2>Resultados</h2>
+      <div class="grid" style="margin-top:8px;">
+        <div class="card">
+          <h3 style="margin:6px 0">Resumen</h3>
+          <p><b id="resName">Jugador</b></p>
+          <p>Puntos: <b id="resScore">0</b></p>
+          <p>Rondas completadas: <b id="resRounds">0</b> / 20</p>
+          <p>Tiempo: <b id="resTime">0s</b></p>
+        </div>
+        <div class="card">
+          <h3 style="margin:6px 0">Mensaje</h3>
+          <p id="resMsg">—</p>
+          <p style="font-size:13px; color:var(--muted)">Puedes volver a jugar para mejorar tu posición en la clasificación.</p>
+        </div>
+      </div>
+
+      <div style="display:flex; justify-content:center; gap:10px; margin-top:12px">
+        <button id="btnReplay" class="btn">Volver a jugar</button>
+        <button id="btnClose" class="btn ghost">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <footer style="max-width:1100px; margin:22px auto 80px; text-align:center; color:var(--muted)">
+   
+  </footer>
+
+  <script>
+    const bank = [
+      { work: "Misericordia", author: "Benito Pérez Galdós" },
+      { work: "Doña Perfecta", author: "Benito Pérez Galdós" },
+      { work: "La Regenta", author: "Clarín (Leopoldo Alas)" },
+      { work: "La ciudad ficticia 'Vetusta' aparece en", author: "Clarín (Leopoldo Alas)" },
+      { work: "Salammbô", author: "Gustave Flaubert" },
+      { work: "La 'Educación sentimental' fue escrita por", author: "Gustave Flaubert" },
+      { work: "Nana", author: "Émile Zola" },
+      { work: "Thérèse Raquin", author: "Émile Zola" },
+      { work: "Eugénie Grandet", author: "Honoré de Balzac" },
+      { work: "Père Goriot", author: "Honoré de Balzac" },
+      { work: "Guerra y Paz", author: "León Tolstói" },
+      { work: "La muerte de Iván Ilich", author: "León Tolstói" },
+      { work: "Los hermanos Karamázov", author: "Fiódor Dostoyevski" },
+      { work: "El idiota", author: "Fiódor Dostoyevski" },
+      { work: "A Christmas Carol (Cuento de Navidad)", author: "Charles Dickens" },
+      { work: "Hard Times", author: "Charles Dickens" },
+      { work: "San Manuel Bueno, mártir", author: "Miguel de Unamuno" },
+      { work: "Niebla", author: "Miguel de Unamuno" },
+      { work: "Pepita Jiménez", author: "Juan Valera" },
+      { work: "Obra que trata relaciones amorosas y sociales: Pepita Jiménez", author: "Juan Valera" }
+    ];
+
+    const TOTAL_ROUNDS = 20;
+    const TARGETS_PER_ROUND = 6;
+    const MOVE_INTERVAL = 1200;
+    const SCORE_PER_HIT = 10;
+    const START_LIVES = 3;
+    const LB_KEY = "atrapa_autor_leaderboard_v1";
+
+    let playerName = "";
+    let lives = START_LIVES;
+    let score = 0;
+    let round = 0;
+    let currentCorrect = "";
+    let moveIntervalId = null;
+    let gameStartTime = 0;
+    let paused = false;
+
+    const $ = sel => document.querySelector(sel);
+    const create = tag => document.createElement(tag);
+
+    function shuffle(a){ const b=a.slice(); for(let i=b.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [b[i],b[j]]=[b[j],b[i]];} return b; }
+    function sample(arr,n){ return shuffle(arr).slice(0,n); }
+    function formatTime(ms){ return Math.round(ms/1000) + "s"; }
+
+    function getLB(){ return JSON.parse(localStorage.getItem(LB_KEY) || "[]"); }
+    function setLB(arr){ localStorage.setItem(LB_KEY, JSON.stringify(arr)); }
+
+    function renderLeaderboard(){
+      const tbody = $("#leaderboardTable tbody");
+      const lb = getLB().sort((a,b)=> b.score - a.score || a.time - b.time).slice(0,50);
+      tbody.innerHTML = lb.map((r,i)=>`
+        <tr>
+          <td style="width:28px">${i+1}</td>
+          <td>${r.name}</td>
+          <td>${r.score}</td>
+          <td>${formatTime(r.time)}</td>
+        </tr>
+      `).join("");
+    }
+
+    function renderLives(){
+      const wrap = $("#livesWrap");
+      wrap.innerHTML = "";
+      for(let i=0;i<lives;i++){
+        const span = create("span");
+        span.textContent="❤️"; wrap.appendChild(span);
+      }
+    }
+
+    function nextRound(){
+      if(round>=TOTAL_ROUNDS || lives<=0){ endGame(); return; }
+      round++; $("#round").textContent=round; $("#statRounds").textContent=round;
+
+      const choices = sample(bank,TARGETS_PER_ROUND);
+      const correctIdx = Math.floor(Math.random()*choices.length);
+      currentCorrect = choices[correctIdx].author;
+      $("#questionBox").textContent = choices[correctIdx].work;
+
+      const arena = $("#arena");
+      arena.innerHTML = "";
+      choices.forEach(c=>{
+        const t = create("div");
+        t.className="target"; 
+        t.textContent = c.author;
+        t.dataset.author=c.author;
+        t.style.left = Math.random()*(arena.offsetWidth-120)+"px";
+        t.style.top = Math.random()*(arena.offsetHeight-40)+"px";
+        arena.appendChild(t);
+
+        t.addEventListener("click", e=>{
+          if(paused) return;
+          const selected = e.currentTarget.dataset.author;
+          if(selected===currentCorrect){ score+=SCORE_PER_HIT; $("#score").textContent=score; $("#statScore").textContent=score; nextRound(); }
+          else{ lives--; renderLives(); if(lives<=0){ endGame(); } }
+        });
+      });
+
+      if(moveIntervalId) clearInterval(moveIntervalId);
+      moveIntervalId = setInterval(moveTargets, MOVE_INTERVAL);
+    }
+
+    function moveTargets(){
+      const arena = $("#arena");
+      arena.querySelectorAll(".target").forEach(t=>{
+        t.style.left = Math.random()*(arena.offsetWidth-120)+"px";
+        t.style.top = Math.random()*(arena.offsetHeight-40)+"px";
+      });
+    }
+
+    function endGame(){
+      clearInterval(moveIntervalId);
+      $("#gameArea").style.display="none";
+      $("#sideStats").style.display="none";
+      $("#overlay").classList.add("show");
+
+      const timeSpent = Date.now()-gameStartTime;
+
+      $("#resName").textContent = playerName;
+      $("#resScore").textContent = score;
+      $("#resRounds").textContent = round;
+      $("#resTime").textContent = formatTime(timeSpent);
+      $("#resMsg").textContent = lives>0 ? "¡Excelente!" : "Juego terminado, inténtalo de nuevo.";
+
+      // guardar leaderboard
+      const lb = getLB();
+      lb.push({name:playerName, score, time: timeSpent});
+      setLB(lb);
+      renderLeaderboard();
+    }
+
+    $("#btnStart").addEventListener("click",()=>{
+      const name = $("#playerName").value.trim();
+      if(!name){ alert("Escribe tu nombre para jugar."); return; }
+      playerName=name; lives=START_LIVES; score=0; round=0; paused=false;
+      $("#playerTag").textContent="Jugador: "+playerName;
+      $("#score").textContent="0"; $("#statScore").textContent="0";
+      $("#round").textContent="0"; $("#statRounds").textContent="0";
+      renderLives();
+      $("#start").style.display="none";
+      $("#gameArea").style.display="block";
+      $("#sideStats").style.display="block";
+      gameStartTime=Date.now();
+      nextRound();
+    });
+
+    $("#btnQuit").addEventListener("click",()=> location.reload());
+    $("#btnReplay").addEventListener("click",()=>{
+      $("#overlay").classList.remove("show");
+      $("#start").style.display="block";
+    });
+    $("#btnClose").addEventListener("click",()=> $("#overlay").classList.remove("show"));
+    $("#btnClear").addEventListener("click",()=>{
+      if(confirm("¿Borrar todo el leaderboard?")){ setLB([]); renderLeaderboard(); }
+    });
+
+    $("#btnPause").addEventListener("click",()=>{
+      paused=!paused; $("#btnPause").textContent=paused?"Reanudar":"Pausar";
+    });
+
+    renderLeaderboard();
+  </script>
+</body>
+</html>
